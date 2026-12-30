@@ -1,0 +1,5 @@
+# routeur_lebackor : image lebackor_routeur (FRRouting)
+# Rien a configurer en P1 : pas d'adresse IP par defaut.
+# On verifie que zebra, bgpd, ospfd et isisd tournent :
+hostname
+ps

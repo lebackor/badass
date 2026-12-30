@@ -1,0 +1,3 @@
+# host_lebackor-2 : une adresse dans le reseau 30.1.1.0/24.
+# Les deux machines se croient sur le meme switch, le VXLAN est invisible pour elles.
+ip addr add 30.1.1.2/24 dev eth1

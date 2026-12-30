@@ -1,0 +1,20 @@
+# routeur_lebackor-2 : VXLAN dynamique (multicast)
+
+# On repart de zero si une config est deja en place.
+ip link del vxlan10 2>/dev/null
+ip link del br0 2>/dev/null
+ip addr flush dev eth0
+
+# Adresse du routeur cote switch (le reseau qui transporte le VXLAN).
+ip addr add 10.1.1.2/24 dev eth0
+
+# VXLAN numero 10, en multicast : plus d'adresse de l'autre routeur, on rejoint un groupe.
+# Ce qui est inconnu (ARP...) part vers 239.1.1.1 et tous les membres le recoivent.
+ip link add vxlan10 type vxlan id 10 dev eth0 group 239.1.1.1 dstport 4789
+ip link set vxlan10 up
+
+# br0 : un switch virtuel qui relie la machine (eth1) au tunnel (vxlan10).
+ip link add br0 type bridge
+ip link set br0 up
+ip link set eth1 master br0
+ip link set vxlan10 master br0

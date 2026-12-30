@@ -1,0 +1,2 @@
+# host_lebackor-1 : une adresse dans le reseau 20.1.1.0/24, commun aux trois machines.
+ip addr add 20.1.1.1/24 dev eth1

@@ -1,0 +1,48 @@
+# _lebackor-1 : le route reflector (RR)
+# Il ne transporte pas de VXLAN lui-meme : il redistribue les routes EVPN aux leafs.
+vtysh << 'EOF'
+configure terminal
+
+! Un lien /30 (2 adresses utiles) vers chaque leaf.
+! point-to-point : juste 2 routeurs sur le lien, donc pas d'election OSPF a attendre.
+interface eth0
+ ip address 10.1.1.1/30
+ ip ospf network point-to-point
+exit
+interface eth1
+ ip address 10.1.1.5/30
+ ip ospf network point-to-point
+exit
+interface eth2
+ ip address 10.1.1.9/30
+ ip ospf network point-to-point
+exit
+! Loopback : l'adresse stable du routeur, utilisee par BGP.
+interface lo
+ ip address 1.1.1.1/32
+exit
+
+! BGP, AS 1. Meme AS partout, donc iBGP.
+router bgp 1
+ bgp router-id 1.1.1.1
+ ! Un modele de voisin "ibgp" commun a tous les leafs.
+ neighbor ibgp peer-group
+ neighbor ibgp remote-as 1
+ neighbor ibgp update-source lo
+ ! Voisins dynamiques : tout routeur en 1.1.1.0/29 peut se connecter.
+ bgp listen range 1.1.1.0/29 peer-group ibgp
+ ! Famille EVPN : on echange des adresses MAC au lieu de routes IP.
+ address-family l2vpn evpn
+  neighbor ibgp activate
+  ! C'est cette ligne qui en fait un route reflector.
+  neighbor ibgp route-reflector-client
+ exit-address-family
+exit
+
+! OSPF sur toutes les interfaces : il fait connaitre les loopbacks a tout le monde.
+router ospf
+ ospf router-id 1.1.1.1
+ network 0.0.0.0/0 area 0
+exit
+end
+EOF

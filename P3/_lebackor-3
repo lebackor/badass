@@ -1,0 +1,46 @@
+# _lebackor-3 : un leaf (VTEP), relie au RR par eth1 et a sa machine par eth0
+
+# br0 relie la machine (eth0) au tunnel (vxlan10).
+ip link add br0 type bridge
+ip link set br0 up
+
+# VXLAN 10. Ni remote ni group : c'est BGP EVPN qui donne les autres VTEP.
+# nolearning : le tunnel n'apprend pas les MAC tout seul, BGP s'en charge.
+ip link add vxlan10 type vxlan id 10 local 1.1.1.3 dstport 4789 nolearning
+ip link set vxlan10 master br0
+ip link set vxlan10 type bridge_slave learning off
+ip link set vxlan10 up
+ip link set eth0 master br0
+
+vtysh << 'EOF'
+configure terminal
+
+! Le lien vers le RR. point-to-point : pas d'election OSPF a attendre.
+interface eth1
+ ip address 10.1.1.6/30
+ ip ospf network point-to-point
+exit
+! Loopback : l'adresse stable du VTEP, utilisee par BGP et par le VXLAN.
+interface lo
+ ip address 1.1.1.3/32
+exit
+
+! BGP, AS 1 : un seul voisin, le RR.
+router bgp 1
+ bgp router-id 1.1.1.3
+ neighbor 1.1.1.1 remote-as 1
+ neighbor 1.1.1.1 update-source lo
+ address-family l2vpn evpn
+  neighbor 1.1.1.1 activate
+  ! Annonce tous les VNI locaux (ici 10) et les MAC apprises dessus.
+  advertise-all-vni
+ exit-address-family
+exit
+
+! OSPF : fait connaitre notre loopback aux autres routeurs.
+router ospf
+ ospf router-id 1.1.1.3
+ network 0.0.0.0/0 area 0
+exit
+end
+EOF

@@ -1,0 +1,5 @@
+# host_lebackor-1 : image lebackor_host (Alpine + busybox)
+# Rien a configurer en P1 : pas d'adresse IP par defaut.
+# On verifie juste que la machine tourne :
+hostname
+ps
